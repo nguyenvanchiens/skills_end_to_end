@@ -30,6 +30,8 @@ description: Use when reviewing a GitLab merge request or a whole feature branch
 
 ### "review the whole branch" (review cumulative trước khi mở MR)
 
+> ⛔ **Trigger này là một BƯỚC của definition-of-done, không phải tuỳ chọn** (obs #587 — tái diễn lần 6 của #225/#251/#256/#300/#562). User gõ "commit, push và tạo MR luôn đi" **KHÔNG** miễn nó: lệnh đó mở **cổng**, nó không bỏ **bước**. Trước khi `create a merge request` ở `gitlab-flow` đi qua, phải tìm DoD của **repo đang sửa** bằng phép kiểm cơ học ở mục `Chuỗi mặc định giữa các trigger` của `gitlab-flow` — DoD hay nằm trong memory của một project KHÁC thư mục phiên (phiên điều phối, phiên mở ở thư mục cha, phiên sửa repo anh em), nên nó không tự được nạp.
+
 Review TOÀN BỘ thay đổi của branch hiện tại so với `<base>` (cách xác định ở Phase 1 — KHÔNG mặc định `main`) — committed + uncommitted — qua 4 agent chuyên biệt song song, verify findings, rồi tự fix. Khác `review the last change` ở điểm: nhìn cumulative diff (nhiều commit), 4 góc nhìn chuyên sâu, có tầng verify, auto-fix các issue đã xác minh.
 
 **Khi nào dùng**: sau khi đã có nhiều commit và push chính, **trước khi `create a merge request`**. Output có thể tạo thêm changes → cần thêm 1 lượt `commit and push` nữa rồi mới mở MR. Bỏ qua bước này nếu branch chỉ 1 commit nhỏ — `review the last change` là đủ.
@@ -109,6 +111,9 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
 > **Vì sao roster là 4 agent này**: `Blocker` theo bảng severity = "sai logic vs task, lỗ hổng security, mất data, crash" — nên **Correctness và Security là 2 agent bắt buộc**, chúng phụ trách đúng thứ duy nhất chặn merge. `Quality & Reuse` gộp làm 1 slot vì output của nó gần như toàn `Minor`, mà `Minor` thì không auto-fix — không đáng tách thành 2 agent.
 
 **Phase 2.5 — Dedup + verify (BẮT BUỘC — đừng nối thẳng 4 danh sách rồi fix)**:
+
+> 🔁 **Luật "fix một LỚP lỗi" mượn từ `gitlab-flow` (`fix all issues` bước 3) vừa được siết thêm — đọc lại mục đó, đừng làm theo trí nhớ.** Điều kiện bắt buộc, tóm tắt: câu định nghĩa lớp phải viết **TRƯỚC** lệnh grep đầu tiên và không chứa tính từ thu hẹp đối tượng (#531) · liệt kê **≥ 4 DẠNG NÓI** trước khi grep, không dạng nào lấy từ chỗ vừa sửa (#547) · báo số **hai tầng** `N khớp = K thuộc luật + M chỉ trùng từ vựng`, trong đó **M = 0 là tín hiệu CÒN SÓT, không phải tín hiệu sạch** (#547) · artefact là TÀI LIỆU ⇒ đi hết các **dạng biểu diễn**, sơ đồ phải đọc bằng MẮT vì grep không chạm tới (#553) · cổng chặn đọc **danh mục đóng** ⇒ phân giải TỪNG thành viên với TỪNG nhánh, `else` là nhánh hành động thì đảo sang **danh sách CHO PHÉP** (#549) · quét độ phủ guard ghi **HAI cột**, cột thứ hai là "guard đọc khoá TỪ ĐÂU" (#482).
+
 
 4 agent chạy context riêng, mỗi agent chỉ nhìn qua 1 lens → chắc chắn có trùng lặp và có finding sai. Auto-fix ở Phase 3 sẽ **sửa code thật** theo danh sách này, nên sai ở đây đắt hơn sai ở một review chỉ để đọc.
 
@@ -320,6 +325,8 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
 ## Safety rules
 
 Áp dụng toàn bộ `## Safety rules` của `gitlab-flow`, nhấn thêm 2 điều đặc thù vai Reviewer:
+
+- 🔎 **Trigger của skill này chạy BÊN TRONG thư mục repo** — `glab` suy project từ git remote của cwd, và các bước đọc file dùng `git show`. Định vị bản clone bằng **`remote.origin.url`**, KHÔNG bằng tên thư mục: đo được 2/19 repo có tên thư mục lệch hẳn tên repo (obs #591). `git -C <dir> remote get-url origin` là phép kiểm ĐỊNH DANH; tên thư mục chỉ là thuộc tính *thường* trùng. Chưa định vị được ⇒ hỏi user, **đừng đoán một đường dẫn "theo convention"**.
 
 - 🚫 **KHÔNG chèn AI attribution** vào comment post lên MR (`Co-Authored-By: Claude`, `🤖 Generated with`, link `claude.com`). Comment = nội dung review thuần.
 - **KHÔNG merge** khi thiếu approve / CI fail / có conflict — báo user và hỏi, không tự override.

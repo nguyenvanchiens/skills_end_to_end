@@ -567,6 +567,8 @@ Nếu có tag pointing tới HEAD của release → warn user: "Release đã tag
 - ✅ **Chỉ tin `origin/*` khi fetch sạch**: đọc stderr của `git fetch` — có `error:`/`couldn't set` thì ref đó có thể còn đầu CŨ, và lọc commit (Step 2) / `merge-base --is-ancestor` (Step 4) trên nó cho kết luận sai. Lấy đầu thật bằng `git ls-remote origin refs/heads/<nhánh>`, `git fetch origin <sha>`, so trên SHA đó (luật fetch dùng chung ở `gitlab-flow` → mục *Fetch lỗi & ref remote (luật dùng chung)*)
 - ✅ **Đọc lại nhánh trong cùng lệnh với `git cherry-pick`** — chỉ chạy khi đang ở `cherry/*` (Step 5)
 - ✅ **Trước push / tạo MR**: quét bí mật theo giá trị thật (mục `Safety rules` ở `gitlab-flow`)
+- 🔐 **Phê duyệt có PHẠM VI** (luật đầy đủ ở `Safety rules` của `gitlab-flow` — obs #564): ràng buộc đứng kiểu "hỏi trước khi push" / "không tự merge" chỉ bị gỡ bởi một câu nêu **ĐÍCH DANH** việc gỡ. Câu đồng ý cho MỘT tập thay đổi chỉ có hiệu lực với tập đó; lượt sau quay về trạng thái phải hỏi. Từ mơ hồ ở ranh giới local/remote ("lên", "đẩy lên", "cho lên") ⇒ làm phần đảo được rồi **DỪNG ở ranh giới ra ngoài và hỏi một dòng**.
+- ⚠️ **Nhánh đích không phân giải được trong repo ĐANG làm việc ⇒ HỎI, không đi tìm repo khác** (luật đầy đủ ở `Base branch` của `gitlab-flow` — obs #565). Chạy `git ls-remote --heads origin` trước; nhánh không tồn tại hoặc không có gì để đẩy ⇒ lệnh THIẾU THÔNG TIN, không phải lệnh chỉ về repo khác.
 - ✅ **Mọi cherry branch là ephemeral** — đảm bảo `--remove-source-branch` khi tạo MR
 - ✅ **Cherry-pick theo thứ tự chronological** (cũ → mới) để giảm conflict
 - ✅ **Hỏi user trước khi resolve conflict** nếu không chắc bên nào đúng — đặc biệt với file config, migration, route
