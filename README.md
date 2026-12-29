@@ -94,7 +94,7 @@ Bảng trigger và flow bên dưới cho thấy **toàn bộ** workflow (cả va
 | **review the MR !&lt;N&gt;** | **[gitlab-review — Lead]** Lấy `glab mr diff <N>` + comment đã có. **MR chưa có comment** → review mới, list issues + verdict. **MR đã có comment** → review tiếp nối: đối chiếu issue cũ (`✓ Resolved` / `❌ Still open` / `⚠️ Partially`) + chỉ review commit mới push thêm |
 | **post review result to the MR** | **[gitlab-review — Lead]** `glab mr note` đăng comment Markdown |
 | **fix all issues** / **fix issue #&lt;N&gt;** | Fix các issue → tóm tắt + đề xuất commit message `fix(<scope>): address review issues #N (<TASK-ID>)` → **HỎI user xác nhận** trước khi commit/push (không tự động) |
-| **merge the request** | **[gitlab-review — Lead]** Check approve + CI pass → `glab mr merge --squash --remove-source-branch` |
+| **merge the request** | **[gitlab-review — Lead]** Check approve + CI pass → `glab mr merge --remove-source-branch`. Mặc định **không squash**; chỉ squash khi nhánh làm việc có commit `wip` hoặc user yêu cầu |
 
 ### Flow điển hình end-to-end
 

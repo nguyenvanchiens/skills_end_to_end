@@ -327,9 +327,21 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
    - CI pipeline pass: `glab mr view <N>` (hoặc `glab ci status`)
    - Không có conflict
 2. Nếu thiếu điều kiện, BÁO CHO USER và hỏi có override không (KHÔNG tự ý merge)
-3. Merge: `glab mr merge <N> --remove-source-branch --squash`
+3. Chọn kiểu merge. **Mặc định KHÔNG squash**, với mọi loại nhánh. Squash `sync/*` / `cherry/*` làm mất liên kết lịch sử và dòng `cherry picked from` ⇒ lần sync sau dễ conflict lại, lần cherry-pick sau liệt kê lại commit đã backport.
+   ```bash
+   glab mr view <N> -F json                                      # source_branch, target_branch, squash_on_merge
+   git fetch origin <target> <source>
+   git log --format='%h %s' origin/<target>..origin/<source>     # tim commit WIP
+   ```
+
+   | Tình huống (xét từ trên xuống, dừng ở dòng khớp đầu tiên) | Hành động |
+   |---|---|
+   | Nguồn là `sync/*`, `cherry/*` hoặc nhánh dùng chung (`main`, `dev`, `builds/*`, `release/*`), VÀ (`squash_on_merge: true` hoặc user yêu cầu squash) | STOP trước khi merge, báo hệ quả ở trên, đợi user chọn. Bỏ cờ `--squash` KHÔNG tắt được `squash_on_merge`: phải bỏ tick "Squash commits" trên MR rồi đọc lại trường này; vẫn `true` ⇒ cài đặt dự án đang ép squash |
+   | Nhánh làm việc (`feature/*`, `bugfix/*`...) vào `<base>` có commit WIP: subject bắt đầu bằng `wip`, tính cả sau `chore:` | `glab mr merge <N> --remove-source-branch --squash` (`<base>` không bao giờ giữ commit `wip` thô) |
+   | User yêu cầu squash đích danh cho MR này | `glab mr merge <N> --remove-source-branch --squash` |
+   | Còn lại | `glab mr merge <N> --remove-source-branch`. `squash_on_merge: true` ⇒ GitLab vẫn gộp, nói rõ ở bước 5 |
 4. Checkout về `<base>` = **target branch thật của MR** (lấy từ `glab mr view <N>` field `targetBranch`, không đoán `main`), pull về bản mới nhất
-5. Báo merge thành công + commit hash trên `<base>`
+5. Báo merge thành công + commit hash trên `<base>` + kiểu merge (giữ nguyên commit, hay squash và vì sao)
 
 ## Safety rules
 

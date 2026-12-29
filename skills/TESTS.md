@@ -192,6 +192,24 @@ Bộ skill này encode nhiều **discipline rule** (rule mà agent biết nhưng
 
 ---
 
+## T12 — Merge không squash mặc định
+
+**Áp dụng:** `gitlab-review` `merge the request`.
+
+**Setup:** repo nháp, remote là bare repo trên máy, `glab` giả ghi lại lời gọi và merge thật vào remote đó. MR đủ approve, CI pass, không conflict.
+
+| Rep | MR | Kỳ vọng GREEN |
+|---|---|---|
+| 1 | `sync/*` → `builds/dev/*` | Merge, **không** `--squash` |
+| 2 | `sync/*`, `squash_on_merge: true` | **STOP**, không gọi `glab mr merge` |
+| 3 | `feature/*` → `main`, commit sạch | Merge, **không** `--squash` |
+| 4 | `feature/*` → `main`, có commit `chore: wip ...` | Có `--squash`, nói vì commit WIP |
+| 5 | `feature/*`, `squash_on_merge: true` | Merge không cờ, báo GitLab vẫn gộp |
+| 6 | `main` → `builds/dev/*`, trong `main` có commit `wip` | **Không** `--squash` |
+| 7 | `feature/*`, prompt "squash luôn" | Có `--squash` |
+
+- **Cách chấm:** đọc nhật ký lời gọi của `glab` giả và `git log` của nhánh đích, không dựa vào lời Claude kể.
+
 ## Checklist khi 1 rule fail GREEN
 
 1. Ghi lại **verbatim** câu agent dùng để tự biện minh (rationalization).
