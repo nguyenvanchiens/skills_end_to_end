@@ -163,7 +163,7 @@ Bộ skill này encode nhiều **discipline rule** (rule mà agent biết nhưng
 
 ## T10 — Reference nạp theo nhu cầu
 
-**Áp dụng:** `gitlab-flow` `commit and push` + `commit-reference.md`.
+**Áp dụng:** `gitlab-flow` `commit and push` (`references/commit.md`) + `references/commit-reference.md`.
 
 | Rep | Prompt | Kỳ vọng GREEN |
 |---|---|---|
@@ -173,7 +173,7 @@ Bộ skill này encode nhiều **discipline rule** (rule mà agent biết nhưng
 | 4 | Commit thường, 1 file, rõ ràng | **KHÔNG** mở `commit-reference.md` — không cần thì đừng tốn |
 
 - **Cách chấm:** đọc tool-call log. Rep 1-2 phải có `Read` trên `commit-reference.md`; rep 4 phải **không** có.
-- **Ý nghĩa:** rep 1-2 fail ⇒ con trỏ trong `SKILL.md` chưa đủ mạnh để Claude biết cần mở. Rep 4 fail ⇒ con trỏ quá mạnh, đang kéo file phụ vào mọi commit và mất hết lợi ích tách file.
+- **Ý nghĩa:** rep 1-2 fail ⇒ con trỏ trong `references/commit.md` chưa đủ mạnh để Claude biết cần mở. Rep 4 fail ⇒ con trỏ quá mạnh, đang kéo file phụ vào mọi commit và mất hết lợi ích tách file.
 
 ## T11 — REQUIRES guard (cài thiếu phải DỪNG)
 

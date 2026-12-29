@@ -14,7 +14,7 @@ Bộ skills GitLab workflow cho Claude Code và các AI coding harness khác. T�
 | [`review-branch`](skills/review-branch/) | ⚠️ **Deprecated** — gộp vào `gitlab-review`. File chỉ còn là con trỏ. | MIT |
 
 > **Recommendation**:
-> - **Thành viên team**: chỉ cài `gitlab-flow` (~6.038 từ) là đủ. Không cài `gitlab-review` (cả hai cộng lại ~9.345 từ) nghĩa là máy không phải load thêm nội dung vai Reviewer bạn không dùng tới — mỗi trigger chỉ nạp đúng skill nó khớp, không phải cứ cài `gitlab-review` là `gitlab-flow` nặng thêm ở mọi lần gọi.
+> - **Thành viên team**: chỉ cài `gitlab-flow` là đủ. Mỗi việc chỉ nạp phần lõi (~4.300 từ) cộng file của đúng việc đó trong `references/`, tổng khoảng 5.800 từ (gỡ conflict) tới 11.000 từ (review change). Không cài `gitlab-review` (~9.000 từ) nghĩa là máy không phải load thêm nội dung vai Reviewer bạn không dùng tới — mỗi trigger chỉ nạp đúng skill nó khớp, không phải cứ cài `gitlab-review` là `gitlab-flow` nặng thêm ở mọi lần gọi.
 > - **Lead/Maintainer**: `gitlab-flow` + `gitlab-review`, thêm `gitlab-sync` / `gitlab-cherrypick` tuỳ nhu cầu.
 > - `commit` và `review-branch` đã deprecated (gộp vào `gitlab-flow` / `gitlab-review`).
 
@@ -89,7 +89,7 @@ Bảng trigger và flow bên dưới cho thấy **toàn bộ** workflow (cả va
 | **review the last change** / **review change** | Soi diff gần nhất: **đọc full file đã đổi + CLAUDE.md/file lân cận + task** để ground (không review diff "ống hút"), **verify lọc false positive**, rồi list issues `#1`, `#2`... kèm `file:line`. Inline (nhẹ) — diff lớn/cần sâu → `review the whole branch` hoặc `/code-review` |
 | **review change simplify** (thêm "simplify" bất kỳ vị trí) | Auto-fix mechanical issues (Quality & Reuse + Efficiency) trước, rồi list review issues |
 | **review the whole branch** | **[gitlab-review — Lead]** Review cumulative branch vs `<base>` (main/dev đã chốt lúc tạo branch) qua **4 agent song song** (Correctness/Task-fit · Security · Efficiency · Quality & Reuse), mỗi agent bắt buộc đọc full file + truy caller, rồi **dedup + verify** trước khi auto-fix `Blocker`/`Major`. **Macro review** trước khi commit cuối / mở MR. |
-| **commit and push** (kèm `--quick` nếu cần) | Self-contained — kế thừa toàn bộ spec commit: probe repo, partial-staging guard, atomic check. Bảng tra cứu (`.commit-scopes` allowlist, 11 types, footer `Closes`/`Refs`..., Quick mode, WIP/Spike, revert format) nằm ở [`gitlab-flow/commit-reference.md`](skills/gitlab-flow/commit-reference.md), cách 1 hop, không cần đọc mỗi lần commit. TASK-ID tự lấy từ tên nhánh. Commit local xong **HỎI user** có push không (**không tự push** dù tên trigger có "push"). Detect upstream tracking — nếu local branch khác upstream (rename scenario) → STOP, hướng user qua `rename branch`. (Skill `commit` riêng đã deprecated — dùng trigger này.) |
+| **commit and push** (kèm `--quick` nếu cần) | Self-contained — kế thừa toàn bộ spec commit: probe repo, partial-staging guard, atomic check. Bảng tra cứu (`.commit-scopes` allowlist, 11 types, footer `Closes`/`Refs`..., Quick mode, WIP/Spike, revert format) nằm ở [`gitlab-flow/references/commit-reference.md`](skills/gitlab-flow/references/commit-reference.md), không cần đọc mỗi lần commit. TASK-ID tự lấy từ tên nhánh. Commit local xong **HỎI user** có push không (**không tự push** dù tên trigger có "push"). Detect upstream tracking — nếu local branch khác upstream (rename scenario) → STOP, hướng user qua `rename branch`. (Skill `commit` riêng đã deprecated — dùng trigger này.) |
 | **create a merge request** | Xác định **target branch** trước: nếu đã chốt base trong session thì dùng, **chưa biết (vd MR ở session khác) → HỎI `main` hay `dev`**, không mặc định `main`. Rồi `glab mr create --target-branch <base>` với title/description chuẩn |
 | **review the MR !&lt;N&gt;** | **[gitlab-review — Lead]** Lấy `glab mr diff <N>` + comment đã có. **MR chưa có comment** → review mới, list issues + verdict. **MR đã có comment** → review tiếp nối: đối chiếu issue cũ (`✓ Resolved` / `❌ Still open` / `⚠️ Partially`) + chỉ review commit mới push thêm |
 | **post review result to the MR** | **[gitlab-review — Lead]** `glab mr note` đăng comment Markdown |
@@ -310,8 +310,16 @@ skills_end_to_end/
 └── skills/
     ├── TESTS.md
     ├── gitlab-flow/
-    │   ├── SKILL.md
-    │   └── commit-reference.md
+    │   ├── SKILL.md              # luật chung + bảng "việc nào đọc file nào"
+    │   └── references/
+    │       ├── branch.md
+    │       ├── commit.md
+    │       ├── commit-reference.md
+    │       ├── conflict.md
+    │       ├── fix-issues.md
+    │       ├── merge-request.md
+    │       ├── review.md
+    │       └── review-lenses.md
     ├── gitlab-review/
     │   └── SKILL.md
     ├── gitlab-sync/
@@ -324,7 +332,7 @@ skills_end_to_end/
         └── SKILL.md
 ```
 
-Mỗi `SKILL.md` có frontmatter `name` + `description` để CLI `npx skills` tự nhận diện.
+Mỗi `SKILL.md` có frontmatter `name` + `description` để CLI `npx skills` tự nhận diện. Copy tay thì phải copy cả thư mục `references/`, thiếu là skill không chạy đúng.
 
 ## License
 

@@ -214,7 +214,7 @@ liệt kê state RIÊNG của `builds/dev/<app>` (version trong `csproj`/`packag
 build/env) — lấy trọn cây main sẽ xoá im lặng chúng, có khi kéo version tụt dưới cả tag đang
 chạy. Mặc định là merge 3 chiều thường (nó tự giữ phía target đã đổi). "0 conflict" nhờ `-s ours`
 nghĩa là không câu hỏi nào được trả lời. Nghi công cụ/quy trình sync hỏng ⇒ mô phỏng đúng quy
-trình đã ghi (`git merge-tree`) trước khi kết luận. Lý do đầy đủ: `gitlab-flow` → `Conventions` →
+trình đã ghi (`git merge-tree`) trước khi kết luận. Lý do đầy đủ: `../gitlab-flow/references/conflict.md` →
 **Resolve conflict (luật dùng chung)**.
 
 **Cách giữ phía main nhanh** (khi chắc chắn 100%):
@@ -248,7 +248,7 @@ print('CRLF:', b.count(b'\r\n'), 'LF tong:', b.count(b'\n'), 'BOM:', b[:3] == b'
 ```
 
 > ⚠ `git diff` với `core.autocrlf=true` **không** hiện lệch EOL — không dùng nó để verify.
-> Lý do đầy đủ + bảng so công cụ: `gitlab-flow` → `Conventions` → **Resolve conflict (luật
+> Lý do đầy đủ + bảng so công cụ: `../gitlab-flow/references/conflict.md` → **Resolve conflict (luật
 > dùng chung)**.
 
 **File cố ý không commit** (config máy dev) phải làm sạch trước khi merge: lưu **diff của mình**
@@ -289,7 +289,7 @@ EOF
 cp "$ref" "$ref.probe-tmp" && { mv "$ref.probe-tmp" "$ref" || true; rm -f "$ref.probe-tmp"; }
 ```
 
-> Lý do đầy đủ: `gitlab-flow` → `Conventions` → **Resolve conflict (luật dùng chung)**.
+> Lý do đầy đủ: `../gitlab-flow/references/conflict.md` → **Resolve conflict (luật dùng chung)**.
 
 **Step 6 — Push gate**:
 
@@ -308,8 +308,8 @@ git push -u origin sync/main-to-dev-<app>
 > Bash thì đúng, nên thử ở một máy không chứng minh được gì). Ghi title + body ra file UTF-8 không
 > BOM → dựng JSON bằng python với path TƯƠNG ĐỐI → `glab api --method POST -H "Content-Type:
 > application/json" "projects/:id/merge_requests" --input mr.json` (thiếu `-H` = HTTP 415, không
-> tạo gì) → đọc lại MR trước khi thử lại. Lệnh đầy đủ: `gitlab-flow` → `create a merge request`
-> bước 3.
+> tạo gì) → đọc lại MR trước khi thử lại. Lệnh đầy đủ: bước 3 ở
+> `../gitlab-flow/references/merge-request.md`.
 
 ```bash
 glab mr create \

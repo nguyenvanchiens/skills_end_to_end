@@ -380,7 +380,7 @@ Quy tắc resolve:
 
 ⚠️ **Không lấy-trọn-một-phía để né conflict** (`-X ours`/`-X theirs` cho cả lượt, `checkout
 --theirs` cả loạt): trước đó liệt kê state RIÊNG của release (version string, changelog, config
-build) mà lựa chọn đó sẽ đè, và nói rõ với user. Lý do đầy đủ: `gitlab-flow` → `Conventions` →
+build) mà lựa chọn đó sẽ đè, và nói rõ với user. Lý do đầy đủ: `../gitlab-flow/references/conflict.md` →
 **Resolve conflict (luật dùng chung)**.
 
 **Cách giữ phía cherry (incoming commit)**:
@@ -412,7 +412,7 @@ print('CRLF:', b.count(b'\r\n'), 'LF tong:', b.count(b'\n'), 'BOM:', b[:3] == b'
 ```
 
 > ⚠ `git diff` với `core.autocrlf=true` **không** hiện lệch EOL — không dùng nó để verify.
-> Lý do đầy đủ + bảng so công cụ: `gitlab-flow` → `Conventions` → **Resolve conflict (luật
+> Lý do đầy đủ + bảng so công cụ: `../gitlab-flow/references/conflict.md` → **Resolve conflict (luật
 > dùng chung)**.
 
 **File cố ý không commit** (config máy dev) phải làm sạch trước khi cherry-pick: lưu **diff của
@@ -430,7 +430,7 @@ vừa vào chính file đó.
 cp "$ref" "$ref.probe-tmp" && { mv "$ref.probe-tmp" "$ref" || true; rm -f "$ref.probe-tmp"; }
 ```
 
-> Lý do đầy đủ: `gitlab-flow` → `Conventions` → **Resolve conflict (luật dùng chung)**.
+> Lý do đầy đủ: `../gitlab-flow/references/conflict.md` → **Resolve conflict (luật dùng chung)**.
 
 Sau khi resolve hết:
 ```bash
@@ -461,8 +461,8 @@ git push -u origin cherry/<source>-to-release-<app>-<version>
 > Bash thì đúng, nên thử ở một máy không chứng minh được gì). Ghi title + body ra file UTF-8 không
 > BOM → dựng JSON bằng python với path TƯƠNG ĐỐI → `glab api --method POST -H "Content-Type:
 > application/json" "projects/:id/merge_requests" --input mr.json` (thiếu `-H` = HTTP 415, không
-> tạo gì) → đọc lại MR trước khi thử lại. Lệnh đầy đủ: `gitlab-flow` → `create a merge request`
-> bước 3.
+> tạo gì) → đọc lại MR trước khi thử lại. Lệnh đầy đủ: bước 3 ở
+> `../gitlab-flow/references/merge-request.md`.
 
 ```bash
 glab mr create \

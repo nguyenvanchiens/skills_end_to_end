@@ -13,7 +13,16 @@ description: Use when reviewing a GitLab merge request or a whole feature branch
 >
 > Khi cần một mục borrowed, theo đúng thứ tự:
 >
-> 1. **Đọc `../gitlab-flow/SKILL.md`** (đường dẫn tương đối từ thư mục skill này) và lấy đúng mục đó ra. Chỉ đọc khi thực sự cần — `merge the request` không mượn gì nên không cần đọc.
+> 1. **Đọc trọn file chứa mục đó** (đường dẫn tương đối từ thư mục skill này). Chỉ đọc khi thực sự cần — `merge the request` không mượn gì nên không cần đọc.
+>
+>    | Mục | File |
+>    |---|---|
+>    | `Review lenses` · `Flag kích hoạt theo tình huống` | `../gitlab-flow/references/review-lenses.md` |
+>    | `Review output` (bảng severity) · Step 1-2-3-4 của `review the last change` | `../gitlab-flow/references/review.md` |
+>    | `fix all issues` | `../gitlab-flow/references/fix-issues.md` |
+>    | `create a merge request` bước 3 | `../gitlab-flow/references/merge-request.md` |
+>    | `Base branch` · `Output language` · `Safety rules` · `Chuỗi mặc định giữa các trigger` | `../gitlab-flow/SKILL.md` |
+>
 > 2. **Không tìm thấy file, hoặc file có nhưng thiếu mục đang cần** ⇒ **DỪNG**, báo user cài `gitlab-flow` trước:
 >    ```bash
 >    npx skills add nguyenvanchiens/skills_end_to_end -s gitlab-flow -y -a claude-code --copy
@@ -68,7 +77,7 @@ Review TOÀN BỘ thay đổi của branch hiện tại so với `<base>` (cách
 
 Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường dẫn new-files (`.git/review_branch_new.txt`) + context "cumulative diff branch <name> against <base>" + mô tả task từ Phase 1 bước 6 — **và KHÔNG gì khác**: không chẩn đoán, kết luận, "bản vá đúng hướng", hay tóm tắt diễn biến phiên (agent nhận đáp án sẽ đi xác nhận đáp án, không soi). Mô tả task/MR đi kèm chỉ thị kiểm chứng lại từng khẳng định trong đó, kể cả con số.
 
-⚠️ **Bắt buộc chép nguyên văn CẢ HAI block dưới vào prompt của cả 4 agent** — subagent chạy context riêng, KHÔNG thấy mục Review output ở `Conventions` của `gitlab-flow`, KHÔNG thấy Step 1 của `review the last change` (cũng ở `gitlab-flow`):
+⚠️ **Bắt buộc chép nguyên văn CẢ HAI block dưới vào prompt của cả 4 agent** — subagent chạy context riêng, KHÔNG thấy mục Review output ở `gitlab-flow`, KHÔNG thấy Step 1 của `review the last change` (cũng ở `gitlab-flow`):
 
 > 🔗 **Dấu đồng bộ** — 3 cặp phải khớp nhau, sửa một bên phải sửa bên kia:
 > - Block 1 ↔ bảng `Review output` ở `gitlab-flow` (gồm các gạch đầu dòng "cần xác nhận" và "HẠ severity cũng là một khẳng định")
@@ -106,13 +115,13 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
 | Agent 3 | `Efficiency` |
 | Agent 4 | `Quality & Reuse` |
 
-Định nghĩa đầy đủ từng lens (Tập trung · Severity chủ đạo · Flag điển hình): xem **`Review lenses`** ở mục `Conventions` của `gitlab-flow`. **Chép nguyên văn dòng của lens tương ứng, kèm nhóm của lens đó trong `Flag kích hoạt theo tình huống`** (ngay dưới bảng) vào prompt agent đó — subagent không thấy `Conventions`. Thiếu nhóm flag thì agent chỉ còn danh sách flag chung, và các loại lỗi mà compiler/test/đọc-diff đều không bắt sẽ không có ai hỏi.
+Định nghĩa đầy đủ từng lens (Tập trung · Severity chủ đạo · Flag điển hình): xem **`Review lenses`** ở `../gitlab-flow/references/review-lenses.md`. **Chép nguyên văn dòng của lens tương ứng, kèm nhóm của lens đó trong `Flag kích hoạt theo tình huống`** (ngay dưới bảng) vào prompt agent đó — subagent không thấy file đó. Thiếu nhóm flag thì agent chỉ còn danh sách flag chung, và các loại lỗi mà compiler/test/đọc-diff đều không bắt sẽ không có ai hỏi.
 
 > **Vì sao roster là 4 agent này**: `Blocker` theo bảng severity = "sai logic vs task, lỗ hổng security, mất data, crash" — nên **Correctness và Security là 2 agent bắt buộc**, chúng phụ trách đúng thứ duy nhất chặn merge. `Quality & Reuse` gộp làm 1 slot vì output của nó gần như toàn `Minor`, mà `Minor` thì không auto-fix — không đáng tách thành 2 agent.
 
 **Phase 2.5 — Dedup + verify (BẮT BUỘC — đừng nối thẳng 4 danh sách rồi fix)**:
 
-> 🔁 **Luật "fix một LỚP lỗi" mượn từ `gitlab-flow` (`fix all issues` bước 3) vừa được siết thêm — đọc lại mục đó, đừng làm theo trí nhớ.** Điều kiện bắt buộc, tóm tắt: câu định nghĩa lớp phải viết **TRƯỚC** lệnh grep đầu tiên và không chứa tính từ thu hẹp đối tượng · liệt kê **≥ 4 DẠNG NÓI** trước khi grep, không dạng nào lấy từ chỗ vừa sửa · báo số **hai tầng** `N khớp = K thuộc luật + M chỉ trùng từ vựng`, trong đó **M = 0 là tín hiệu CÒN SÓT, không phải tín hiệu sạch** · artefact là TÀI LIỆU ⇒ đi hết các **dạng biểu diễn**, sơ đồ phải đọc bằng MẮT vì grep không chạm tới · cổng chặn đọc **danh mục đóng** ⇒ phân giải TỪNG thành viên với TỪNG nhánh, `else` là nhánh hành động thì đảo sang **danh sách CHO PHÉP** · quét độ phủ guard ghi **HAI cột**, cột thứ hai là "guard đọc khoá TỪ ĐÂU".
+> 🔁 **Luật "fix một LỚP lỗi" mượn từ `gitlab-flow` (`fix all issues` bước 4, `../gitlab-flow/references/fix-issues.md`) vừa được siết thêm — đọc lại mục đó, đừng làm theo trí nhớ.** Điều kiện bắt buộc, tóm tắt: câu định nghĩa lớp phải viết **TRƯỚC** lệnh grep đầu tiên và không chứa tính từ thu hẹp đối tượng · liệt kê **≥ 4 DẠNG NÓI** trước khi grep, không dạng nào lấy từ chỗ vừa sửa · báo số **hai tầng** `N khớp = K thuộc luật + M chỉ trùng từ vựng`, trong đó **M = 0 là tín hiệu CÒN SÓT, không phải tín hiệu sạch** · artefact là TÀI LIỆU ⇒ đi hết các **dạng biểu diễn**, sơ đồ phải đọc bằng MẮT vì grep không chạm tới · cổng chặn đọc **danh mục đóng** ⇒ phân giải TỪNG thành viên với TỪNG nhánh, `else` là nhánh hành động thì đảo sang **danh sách CHO PHÉP** · quét độ phủ guard ghi **HAI cột**, cột thứ hai là "guard đọc khoá TỪ ĐÂU".
 
 
 4 agent chạy context riêng, mỗi agent chỉ nhìn qua 1 lens → chắc chắn có trùng lặp và có finding sai. Auto-fix ở Phase 3 sẽ **sửa code thật** theo danh sách này, nên sai ở đây đắt hơn sai ở một review chỉ để đọc.
@@ -129,7 +138,7 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
    - **Finding do nhánh GÂY RA, hay chỉ được lens PHÁT HIỆN?** (tiêu chí phân loại, không phải loại bỏ) Đối chiếu `file:line` với danh sách file trong diff — sink hổng sẵn ngoài diff mà nhánh mở đường mới tới tính là GÂY RA. Trong diff → auto-fix như thường. Ngoài diff → mặc định KHÔNG auto-fix, báo mục riêng; ngoại lệ duy nhất: thay đổi cơ học, cùng loại y hệt việc nhánh đang làm, ở chỗ nhánh bỏ sót, đầu ra không đổi và có test/typecheck khoá. Tái cấu trúc, đổi thứ tự lời gọi, đụng chốt bảo mật: không bao giờ tự sửa dù verify xanh.
    - Thiếu bất kỳ điều nào → **loại khỏi danh sách auto-fix**. Còn nghi ngờ thì hạ xuống mục "cần xác nhận" cho user, KHÔNG tự sửa.
    - **BÁC BỎ hẳn** (loại khỏi báo cáo) thì phải bằng phép đo **của chính mình** bác được MỆNH ĐỀ. Chạy lại phép đo của agent ra số khác mới chỉ hạ CHỨNG CỨ: dạng hỏng hay gặp nhất của agent chạy nhanh là *kết luận đúng, chứng cứ ẩu* — bác theo chứng cứ là bỏ sót bug thật.
-   - Đường đo biến nghi ngờ thành bằng chứng (đầy đủ ở Step 3 của `review the last change`, `gitlab-flow`): thư viện ⇒ chạy hàm thật kèm **ca đối chứng**; thư viện đóng ⇒ **tiền lệ** cùng hình dạng trong chính class đó, trên cùng instance/datasource; giá trị A→B ⇒ **hằng số sẵn có** cho B; "thiếu test" ⇒ viết–chạy–xoá test đó; "không thể xảy ra" ⇒ chỉ ra chỗ **code** chặn, không phải tài liệu; fix "fail fast"/chốt chặn/phụ thuộc thứ tự khởi tạo ⇒ **dựng điều kiện hỏng và đo**; giá trị ghép từ ≥2 nguồn ⇒ ca tái hiện là **tích Descartes** các biên, không nguồn nào lấy mặc định.
+   - Đường đo biến nghi ngờ thành bằng chứng (đầy đủ ở Step 3 của `review the last change`, `../gitlab-flow/references/review.md`): thư viện ⇒ chạy hàm thật kèm **ca đối chứng**; thư viện đóng ⇒ **tiền lệ** cùng hình dạng trong chính class đó, trên cùng instance/datasource; giá trị A→B ⇒ **hằng số sẵn có** cho B; "thiếu test" ⇒ viết–chạy–xoá test đó; "không thể xảy ra" ⇒ chỉ ra chỗ **code** chặn, không phải tài liệu; fix "fail fast"/chốt chặn/phụ thuộc thứ tự khởi tạo ⇒ **dựng điều kiện hỏng và đo**; giá trị ghép từ ≥2 nguồn ⇒ ca tái hiện là **tích Descartes** các biên, không nguồn nào lấy mặc định.
 3. **Finding bị agent tự HẠ** (xuống `Minor`, hoặc vào mục "dưới ngưỡng / đã cân nhắc bỏ qua") cũng qua verify: kiểm lý do hạ theo `Review output` (anh em trong chính MR, tiền lệ là quyết định hay tích tụ, hệ quả còn lại của dòng code, đo đủ từng nguồn, tầng chặn phía sau có đang bật). Verify chỉ soi chiều nâng thì chiều hạ lọt trọn vẹn mà không phát tín hiệu nào.
 4. `Minor` chỉ dedup, không cần verify (không auto-fix nên sai cũng không phá code). Mục `Cần xác nhận` của agent đi **thẳng** sang mục cùng tên ở báo cáo Phase 3 — không có gì để verify, đó chính là lý do nó ở đó.
 
@@ -137,7 +146,7 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
 
 **Phase 3 — Fix + báo cáo**:
 
-1. Fix trực tiếp trong working tree **chỉ `Blocker` + `Major` đã qua Phase 2.5** (trong diff, hoặc ngoại lệ cơ học ngoài diff). `Minor` gom vào mục riêng để user tự quyết, `Nit` bỏ. Không còn finding nào sau verify → báo "Không có vấn đề chặn". Chụp TRƯỚC, đối chiếu TRƯỚC/SAU và soát phạm vi sau fix (mọi điểm ghi state, test double khi đổi chữ ký gọi) theo `fix all issues` bước 3-4 ở `gitlab-flow`. Fix kiểu "làm lỗi ồn ào" thì câu mô tả trong báo cáo/commit phải là chế độ hỏng ĐÃ ĐO, không phải suy từ `throw`. "Đã fix" chỉ dành cho fix qua phép kiểm "fix ĐÚNG" ở Phase 2.5 (tầng schema: đã chạy trên DB có dữ liệu); còn lại ghi "đã viết code sửa, chưa chứng minh có tác dụng" — vòng sửa này là code mới, MR sẽ soi nó như code gốc.
+1. Fix trực tiếp trong working tree **chỉ `Blocker` + `Major` đã qua Phase 2.5** (trong diff, hoặc ngoại lệ cơ học ngoài diff). `Minor` gom vào mục riêng để user tự quyết, `Nit` bỏ. Không còn finding nào sau verify → báo "Không có vấn đề chặn". Chụp TRƯỚC, đối chiếu TRƯỚC/SAU và soát phạm vi sau fix (mọi điểm ghi state, test double khi đổi chữ ký gọi) theo `fix all issues` bước 3-4 ở `../gitlab-flow/references/fix-issues.md`. Fix kiểu "làm lỗi ồn ào" thì câu mô tả trong báo cáo/commit phải là chế độ hỏng ĐÃ ĐO, không phải suy từ `throw`. "Đã fix" chỉ dành cho fix qua phép kiểm "fix ĐÚNG" ở Phase 2.5 (tầng schema: đã chạy trên DB có dữ liệu); còn lại ghi "đã viết code sửa, chưa chứng minh có tác dụng" — vòng sửa này là code mới, MR sẽ soi nó như code gốc.
 2. **KHÔNG tự commit/push** — để user review changes rồi tự `commit and push` (sẽ hỏi xác nhận push như thường lệ)
 3. Tóm tắt theo đúng format này — `Minor` phải có chỗ đứng, nếu không item 1 nói "gom vào mục riêng" mà không có mục nào. Chạy khối "Tự soát chính báo cáo" ở Step 4 của `review the last change` trước khi đưa ra:
    ```
@@ -232,7 +241,7 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
 
    **(A) Review mới trên head**:
    - **Nạp context trước đã** (mức Grounded — xem bảng 3 mức ở trên): `git show "$MR_SHA:<file>"` để đọc **full file** của mọi file trong diff, `git grep -n <symbol> "$MR_SHA"` để truy caller. Cũng đọc `CLAUDE.md` tại `$MR_SHA` nếu có. Áp Block 2 bước 3–9 của `review the whole branch` (Grounding ngoài diff: field bị gỡ bên ghi, kết luận phủ định, MR đồng hành ở repo khác, MR dựng từ mẫu, chú thích biện minh/viện dẫn) ở mức này.
-   - Review toàn bộ diff theo tiêu chí Step 2 của mục "review the last change" (ở `gitlab-flow`, gồm `Flag kích hoạt theo tình huống`). Có full file → **áp nguyên Step 3** ("chứng minh bằng code đã đọc", đường đo, ca tái hiện) như bình thường
+   - Review toàn bộ diff theo tiêu chí Step 2 của mục "review the last change" (ở `../gitlab-flow/references/review.md`, gồm `Flag kích hoạt theo tình huống` ở `review-lenses.md` cùng thư mục). Có full file → **áp nguyên Step 3** ("chứng minh bằng code đã đọc", đường đo, ca tái hiện) như bình thường
    - Lời khai kiểm chứng của tác giả trong MR ("typecheck sạch", "N test pass", bảng đo) chỉ là bằng chứng khi chứng minh được **đầu vào không rỗng** và phủ đúng file của MR — đo độ phủ (tại worktree `$MR_SHA` nếu cần chạy), đừng tái chạy cùng lệnh rồi đọc exit code: cùng sai theo cùng một cách trông như đã kiểm chứng độc lập.
    - ⚠️ Chỉ khi fetch thất bại và phải tụt về mức **Inline** (chỉ có text diff) thì mới nới Step 3: finding nào cần context ngoài diff ghi **"cần xác nhận"**, đừng khẳng định. Nói rõ trong output là review chạy ở mức Inline
    - Liệt kê issues `#1 [Severity] file:line — <vấn đề>. Đề xuất: <fix>`
@@ -294,7 +303,7 @@ Mỗi agent nhận: đường dẫn diff (`.git/review_branch.diff`) + đường
    cho từng lệnh con (đã đo) — cổng bị bỏ qua đúng nơi không có người nhìn. Đường dẫn file truyền dạng
    `/` hoặc trong nháy đơn: bash nuốt `\` của đường dẫn Windows và python crash (= chặn, nhưng vô ích).
    Có → xóa rồi chạy lại. Quét bí mật theo **giá trị thật** (mục `Safety rules` ở `gitlab-flow`) — review hay trích nguyên dòng config/code, và comment là nội dung đã publish.
-3. Đăng comment. Output review là markdown dài tiếng Việt ⇒ **KHÔNG đẩy qua argv** (argv/pipe của PowerShell làm hỏng dấu; hỏng theo shell chứ không theo lệnh, và comment đã đăng thì khó rollback êm). Đi đường file — lý do đầy đủ: `create a merge request` bước 3 ở `gitlab-flow`:
+3. Đăng comment. Output review là markdown dài tiếng Việt ⇒ **KHÔNG đẩy qua argv** (argv/pipe của PowerShell làm hỏng dấu; hỏng theo shell chứ không theo lệnh, và comment đã đăng thì khó rollback êm). Đi đường file — lý do đầy đủ: `create a merge request` bước 3 ở `../gitlab-flow/references/merge-request.md`:
    ```bash
    # review.md ghi bang tool Write (UTF-8, KHONG BOM); python chi nhan path TUONG DOI (khong dung /c/... cua MSYS)
    python -c "import json;json.dump({'body':open('review.md',encoding='utf-8').read()},open('note.json','w'))"

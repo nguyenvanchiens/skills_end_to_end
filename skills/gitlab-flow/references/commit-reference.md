@@ -1,6 +1,6 @@
 # Commit reference
 
-Bảng tra cứu cho trigger `commit and push` của `gitlab-flow`. **Đọc file này khi phân vân**, không cần đọc mỗi lần commit — format và các bước bắt buộc đã nằm inline trong `SKILL.md`.
+Bảng tra cứu cho trigger `commit and push` của `gitlab-flow`. **Đọc file này khi phân vân**, không cần đọc mỗi lần commit — format và các bước bắt buộc đã nằm trong [`commit.md`](commit.md).
 
 Mở file này khi: không chắc chọn `type` nào · cần footer `Closes`/`Refs`/`BREAKING CHANGE` · phân vân đặt `scope` · làm commit WIP/Spike · làm commit revert.
 
