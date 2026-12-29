@@ -57,7 +57,7 @@ main  ────────┼──→ release/gift-api/v0.5.3              
   | User nói rõ trong prompt (vd "cherry-pick từ dev", "backport từ develop") | Dùng luôn, **không hỏi** |
   | Mọi trường hợp còn lại | **HỎI user chọn `main` hay `dev`** (chạy `git branch -r` gợi ý tên thật) trước khi list commit |
 
-- Một khi chốt `<source>`, dùng nhất quán cho: list commit (`git log origin/<source> ...`), loại trừ commit đã có trên release (`^origin/release/...`), và đặt tên cherry branch.
+- Một khi chốt `<source>`, dùng nhất quán cho: list commit (`git log origin/<source> ...`), loại trừ commit đã có trên release (Step 2), và đặt tên cherry branch.
 - ⚠️ Đồng bộ với `gitlab-flow`: nếu project tạo feature branch từ `dev` thì `<source>` cherry-pick cũng là `dev`. Đừng cứng nhắc `main`.
 
 ### Cherry branch naming
@@ -244,12 +244,25 @@ git ls-remote --heads origin "refs/heads/release/<app>/<version>" | head -1
 **Step 2 — List commit `<source>`, loại trừ commit có sẵn trên release**:
 
 ```bash
-# Commit có trên <source> nhưng KHÔNG có trên release target
+# Commit có trên <source> mà NỘI DUNG chưa có trên release target
+# --cherry-pick --right-only: so theo nội dung. Bản backport mang SHA mới nên `^origin/release/...`
+# không loại được nó. Đúng BA dấu chấm, release đứng bên trái
+# --no-merges: merge commit không cherry-pick thẳng được ("is a merge but no -m option")
 # --reverse BẮT BUỘC: số thứ tự `#` user pick phải chạy cũ → mới, khớp thứ tự
 # cherry-pick ở Step 5. Bỏ flag này = list newest-first = pick ngược chronological
-git log origin/<source> ^origin/release/<app>/<version> \
-    --since="<N> days ago" --reverse \
-    --pretty=format:"%h|%an|%ad|%s" --date=short
+git log --cherry-pick --right-only --no-merges --reverse \
+    --since="<N> days ago" \
+    --pretty=format:"%h|%an|%ad|%s" --date=short \
+    origin/release/<app>/<version>...origin/<source>
+```
+
+Commit từng backport mà phải gỡ conflict thì nội dung đã khác bản gốc, lệnh trên vẫn liệt kê lại. Dò
+thêm bằng vết `-x`; SHA nào trùng thì ghi "đã backport" ở dòng đó trong bảng:
+
+```bash
+git log origin/release/<app>/<version> ^origin/<source> --pretty=%B \
+  | sed -n 's/^(cherry picked from commit \([0-9a-f]*\))$/\1/p' \
+  | xargs -r -n1 git log -1 --pretty=format:'%h|%s%n'
 ```
 
 | Output | Hành động |
@@ -276,7 +289,7 @@ Pick commit cần cherry-pick (theo số # ở cột đầu):
 | `2, 4` | Pick commit số 2 và 4 |
 | `1-3` | Pick commit số 1, 2, 3 |
 | `2, 4-6, 8` | Mix — pick 2, 4, 5, 6, 8 |
-| `all` | Pick toàn bộ list |
+| `all` | Pick toàn bộ list, trừ commit ghi "đã backport" |
 | `abc1234, def5678` | Pick bằng SHA (nếu user thích cách này) |
 | `cancel` / `huỷ` | Abort, không cherry-pick |
 
@@ -345,6 +358,7 @@ Flag `-x`: thêm dòng `(cherry picked from commit <SHA>)` vào body — bắt b
 |---|---|
 | All cherry-pick thành công | Sang Step 7 |
 | `CONFLICT (content): ...` ở commit N | Sang Step 6 (resolve), sau đó `git cherry-pick --continue` |
+| `is a merge but no -m option was given` | User đưa SHA của merge commit. Liệt kê commit con (`git log --no-merges --oneline <SHA>^1..<SHA>`) để user pick lại; không tự thêm `-m 1` |
 | User muốn skip 1 commit giữa flow | `git cherry-pick --skip` (commit đó bị bỏ, tiếp commit sau) |
 | User muốn abort toàn bộ | `git cherry-pick --abort` → quay về state trước Step 5 |
 
@@ -494,9 +508,15 @@ EOF
 ```bash
 git checkout <source>                                        # main hoặc dev — nhánh tích hợp
 git fetch --prune
-git branch -d cherry/<source>-to-release-<app>-<version>     # local đã xoá
+b=cherry/<source>-to-release-<app>-<version>
+# `-d` luôn từ chối vì commit cherry không nằm trong <source>. Kiểm nó đã nằm trong nhánh ĐÍCH rồi mới -D
+if git merge-base --is-ancestor "$b" origin/release/<app>/<version>; then git branch -D "$b"
+else echo "CHUA XOA: $b con commit chua nam trong release/<app>/<version>"; fi
 # Remote tự xoá bởi --remove-source-branch
 ```
+
+In `CHUA XOA` ⇒ MR chưa merge, hoặc merge kiểu squash/rebase (SHA đổi). Xem `glab mr view <iid>`: đã
+merged thì báo user rồi mới `git branch -D`; chưa merged thì giữ nhánh.
 
 Báo user: release `<app>/<v>` giờ có thể được Maintainer tag + deploy prod.
 
@@ -529,7 +549,7 @@ git cherry-pick -x <SHA>
 
 → Báo user: "Commit `<SHA>` đã có sẵn trên release. Skip bằng `git cherry-pick --skip` hoặc abort."
 
-Để **phòng** trường hợp này, Step 2 đã loại trừ commit có sẵn (`^origin/release/<app>/<v>`).
+Để **phòng** trường hợp này, Step 2 loại commit trùng nội dung và đánh dấu commit có vết `-x`. Còn lọt: backport đã gỡ conflict mà MR squash làm mất dòng `cherry picked from`.
 
 ### Revert commit trên main → có cần cherry-pick revert?
 
@@ -567,8 +587,8 @@ Nếu có tag pointing tới HEAD của release → warn user: "Release đã tag
 - ✅ **Chỉ tin `origin/*` khi fetch sạch**: đọc stderr của `git fetch` — có `error:`/`couldn't set` thì ref đó có thể còn đầu CŨ, và lọc commit (Step 2) / `merge-base --is-ancestor` (Step 4) trên nó cho kết luận sai. Lấy đầu thật bằng `git ls-remote origin refs/heads/<nhánh>`, `git fetch origin <sha>`, so trên SHA đó (luật fetch dùng chung ở `gitlab-flow` → mục *Fetch lỗi & ref remote (luật dùng chung)*)
 - ✅ **Đọc lại nhánh trong cùng lệnh với `git cherry-pick`** — chỉ chạy khi đang ở `cherry/*` (Step 5)
 - ✅ **Trước push / tạo MR**: quét bí mật theo giá trị thật (mục `Safety rules` ở `gitlab-flow`)
-- 🔐 **Phê duyệt có PHẠM VI** (luật đầy đủ ở `Safety rules` của `gitlab-flow` — obs #564): ràng buộc đứng kiểu "hỏi trước khi push" / "không tự merge" chỉ bị gỡ bởi một câu nêu **ĐÍCH DANH** việc gỡ. Câu đồng ý cho MỘT tập thay đổi chỉ có hiệu lực với tập đó; lượt sau quay về trạng thái phải hỏi. Từ mơ hồ ở ranh giới local/remote ("lên", "đẩy lên", "cho lên") ⇒ làm phần đảo được rồi **DỪNG ở ranh giới ra ngoài và hỏi một dòng**.
-- ⚠️ **Nhánh đích không phân giải được trong repo ĐANG làm việc ⇒ HỎI, không đi tìm repo khác** (luật đầy đủ ở `Base branch` của `gitlab-flow` — obs #565). Chạy `git ls-remote --heads origin` trước; nhánh không tồn tại hoặc không có gì để đẩy ⇒ lệnh THIẾU THÔNG TIN, không phải lệnh chỉ về repo khác.
+- 🔐 **Phê duyệt có PHẠM VI** (luật đầy đủ ở `Safety rules` của `gitlab-flow`): ràng buộc đứng kiểu "hỏi trước khi push" / "không tự merge" chỉ bị gỡ bởi một câu nêu **ĐÍCH DANH** việc gỡ. Câu đồng ý cho MỘT tập thay đổi chỉ có hiệu lực với tập đó; lượt sau quay về trạng thái phải hỏi. Từ mơ hồ ở ranh giới local/remote ("lên", "đẩy lên", "cho lên") ⇒ làm phần đảo được rồi **DỪNG ở ranh giới ra ngoài và hỏi một dòng**.
+- ⚠️ **Nhánh đích không phân giải được trong repo ĐANG làm việc ⇒ HỎI, không đi tìm repo khác** (luật đầy đủ ở `Base branch` của `gitlab-flow`). Chạy `git ls-remote --heads origin` trước; nhánh không tồn tại hoặc không có gì để đẩy ⇒ lệnh THIẾU THÔNG TIN, không phải lệnh chỉ về repo khác.
 - ✅ **Mọi cherry branch là ephemeral** — đảm bảo `--remove-source-branch` khi tạo MR
 - ✅ **Cherry-pick theo thứ tự chronological** (cũ → mới) để giảm conflict
 - ✅ **Hỏi user trước khi resolve conflict** nếu không chắc bên nào đúng — đặc biệt với file config, migration, route
