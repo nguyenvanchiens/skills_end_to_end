@@ -1,6 +1,6 @@
 # gitlab-flow — gỡ conflict, sửa file bằng script
 
-Đọc trọn file này trước khi gỡ conflict (kể cả từ `gitlab-sync`, `gitlab-cherrypick`), và trước khi chạy script đọc-rồi-ghi-đè file.
+Đọc trọn file này trước khi gỡ conflict, và trước khi chạy script đọc-rồi-ghi-đè file. User đồng ý commit merge ⇒ đọc [`commit.md`](commit.md) trước khi commit.
 
 ### Resolve conflict (luật dùng chung)
 

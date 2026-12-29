@@ -22,15 +22,16 @@ File này chỉ giữ luật chung cho mọi trigger. **Quy trình của từng 
 
 | Việc đang làm | Đọc |
 |---|---|
-| `create branch ...` · `rename branch ...` | [`references/branch.md`](references/branch.md) |
+| `start a task` · `create branch ...` · `rename branch ...` | [`references/branch.md`](references/branch.md) |
 | Viết code từ mô tả task | mục **Sinh code từ mô tả task** ở dưới + [`references/review-lenses.md`](references/review-lenses.md) |
 | `review the last change` / `review change` (± `simplify`) | [`references/review.md`](references/review.md) + [`references/review-lenses.md`](references/review-lenses.md) |
-| `fix all issues` · `fix issue #N` | [`references/fix-issues.md`](references/fix-issues.md) + [`references/review.md`](references/review.md) |
-| `commit and push` (± `--quick`), và mọi commit/push khác trong chuỗi | [`references/commit.md`](references/commit.md) |
+| `fix all issues` · `fix issue #N` | [`references/fix-issues.md`](references/fix-issues.md) + [`references/review.md`](references/review.md) + [`references/review-lenses.md`](references/review-lenses.md) |
+| `commit and push` (± `--quick`), và MỌI commit/push khác, kể cả push của `rename branch` và commit merge sau khi gỡ conflict | [`references/commit.md`](references/commit.md) |
 | `create a merge request` | [`references/merge-request.md`](references/merge-request.md) + [`references/commit.md`](references/commit.md) |
 | `merge main vào nhánh feature` · gỡ conflict · chạy script ghi đè file | [`references/conflict.md`](references/conflict.md) |
 
 - Chuỗi tự đi sang mắt kế tiếp (code → review → fix → commit → MR) ⇒ đọc file của mắt đó **trước khi** làm nó.
+- **Sắp sửa code trên nhánh từng có MR** (phiên mới làm tiếp nhánh cũ, fix issue từ comment MR) ⇒ kiểm trước dòng sửa đầu tiên: `glab mr list --source-branch <nhánh> --all` + `git ls-remote --heads origin <nhánh>`. MR `merged`/`closed`, hoặc nhánh remote đã biến mất ⇒ DỪNG, báo user, làm theo mục "Trước MỌI push" ở `references/commit.md`.
 - 🚫 Không đọc được file ⇒ DỪNG, báo user cài lại `gitlab-flow`. Không làm theo trí nhớ, không tự dựng lại quy trình.
 
 **Mục nào nằm ở file nào** — dùng khi một skill khác (`gitlab-review`, `gitlab-sync`, `gitlab-cherrypick`...) hoặc chính các file ở đây gọi một mục bằng tên:
@@ -102,6 +103,8 @@ nhánh Y chưa" ở `gitlab-sync` / `gitlab-cherrypick` / audit build.
 - Xác nhận base đã mới: so `git rev-parse <base> origin/<base> FETCH_HEAD` với
   `git ls-remote origin refs/heads/<base>`. **Bắt buộc có vế `ls-remote`** — ba ref local khớp
   nhau cả khi cùng cũ.
+- Cần tạo file thử trong `.git/` để chẩn đoán ⇒ đọc mục `Probe chẩn đoán` ở
+  `references/conflict.md` TRƯỚC (đặt sai tên file là làm chết mọi lệnh git).
 
 ### Target branch
 - MR luôn merge vào `<base>` (mặc định `main`) trừ khi user chỉ định khác

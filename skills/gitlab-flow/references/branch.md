@@ -1,6 +1,6 @@
 # gitlab-flow — tạo và đổi tên nhánh
 
-Đọc trọn file này trước khi chạy `create branch ...` hoặc `rename branch ...`. Mục **Base branch** và *Fetch lỗi & ref remote* nằm ở `../SKILL.md`.
+Đọc trọn file này trước khi chạy `create branch ...` hoặc `rename branch ...`. Mục **Base branch** và *Fetch lỗi & ref remote* nằm ở `../SKILL.md`. `rename branch` có push ⇒ đọc [`commit.md`](commit.md) (mục "Trước MỌI push", Step 6) trước khi push.
 
 ### Branch naming
 - **Default: mọi branch dùng `feature/`** — bất kể task là feature, bug fix, hay hotfix.
@@ -134,6 +134,14 @@ git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null  # upstream (n�
 | Branch đã push (có upstream) | Cần rename cả 2 phía (Step 2-3) |
 
 **Step 2 — Rename local + push tên mới**:
+
+Chạy đủ phép dò "Trước MỌI push" (Step 6 ở [`commit.md`](commit.md)) với **tên cũ**, TRƯỚC `git branch -m`:
+
+| Kết quả dò | Hành động |
+|---|---|
+| `glab mr list --source-branch <old-name> --all` có MR, bất kể trạng thái | STOP, báo user hệ quả với MR đó (mục **Lưu ý** bên dưới), đợi trả lời |
+| Có trailer AI trên `origin/<base>..HEAD`, **kể cả commit đã nằm trên remote dưới tên cũ** | STOP, báo user: push nguyên hay viết lại lịch sử trước, đợi trả lời |
+| Không có cả hai | Đổi tên và push như dưới |
 
 ```bash
 git branch -m <new-name>

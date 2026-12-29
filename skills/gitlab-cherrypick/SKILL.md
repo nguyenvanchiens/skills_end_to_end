@@ -250,10 +250,12 @@ git ls-remote --heads origin "refs/heads/release/<app>/<version>" | head -1
 # --no-merges: merge commit không cherry-pick thẳng được ("is a merge but no -m option")
 # --reverse BẮT BUỘC: số thứ tự `#` user pick phải chạy cũ → mới, khớp thứ tự
 # cherry-pick ở Step 5. Bỏ flag này = list newest-first = pick ngược chronological
+# SINCE: "N ngày" tính theo lúc commit VÀO <source>, không theo ngày viết commit. MR merge hôm qua
+# có thể mang commit viết từ hai tuần trước, `--since` sẽ bỏ sót. User trả lời `all` ⇒ bỏ dòng SINCE
+SINCE=$(git rev-list -1 --first-parent --before="<N> days ago" origin/<source>)
 git log --cherry-pick --right-only --no-merges --reverse \
-    --since="<N> days ago" \
     --pretty=format:"%h|%an|%ad|%s" --date=short \
-    origin/release/<app>/<version>...origin/<source>
+    origin/release/<app>/<version>...origin/<source> ${SINCE:+^$SINCE}
 ```
 
 Commit từng backport mà phải gỡ conflict thì nội dung đã khác bản gốc, lệnh trên vẫn liệt kê lại. Dò
@@ -265,9 +267,22 @@ git log origin/release/<app>/<version> ^origin/<source> --pretty=%B \
   | xargs -r -n1 git log -1 --pretty=format:'%h|%s%n'
 ```
 
+Phép so nội dung không biết có **revert**: commit đã backport rồi bị gỡ vẫn bị coi là "đã có". Luôn dò
+thêm ở cả hai nhánh:
+
+```bash
+git log --left-right --grep='This reverts commit' --pretty=format:'%m|%h|%ad|%s' --date=short \
+    origin/release/<app>/<version>...origin/<source>
+```
+
+| Dòng bắt đầu bằng | Nghĩa | Hành động |
+|---|---|---|
+| `<` | Release đã gỡ một commit từng backport | Lấy SHA gốc từ vết `-x` của commit bị revert (`git show -s --format=%B <SHA>`), đưa vào bảng, ghi "đã backport rồi bị revert" (thay cho "đã backport") |
+| `>` | `<source>` có revert; bản gốc và bản làm lại có thể đang bị ẩn | Tìm mọi bản cùng TASK-ID/subject trên `<source>`, đưa bản làm lại vào bảng cạnh dòng revert. Báo user: pick riêng dòng revert là gỡ tính năng đó khỏi release |
+
 | Output | Hành động |
 |---|---|
-| Rỗng | STOP, báo "Không có commit mới trên `<source>` trong <N> ngày qua mà chưa có trên release. Thử tăng N hoặc check release đã up-to-date" |
+| Rỗng ở cả lệnh list lẫn lệnh dò revert | STOP, báo "Không có commit mới trên `<source>` trong <N> ngày qua mà chưa có trên release. Thử tăng N hoặc check release đã up-to-date" |
 | Có list | Format đẹp như Step 3 của trigger `list commit main` (kèm số `#` để user pick) |
 
 **Step 3 — Hỏi user pick commit**:
@@ -289,7 +304,7 @@ Pick commit cần cherry-pick (theo số # ở cột đầu):
 | `2, 4` | Pick commit số 2 và 4 |
 | `1-3` | Pick commit số 1, 2, 3 |
 | `2, 4-6, 8` | Mix — pick 2, 4, 5, 6, 8 |
-| `all` | Pick toàn bộ list, trừ commit ghi "đã backport" |
+| `all` | Pick toàn bộ list, trừ commit ghi "đã backport". Commit ghi "đã backport rồi bị revert" và dòng revert ⇒ hỏi riêng, không tự gộp vào `all` |
 | `abc1234, def5678` | Pick bằng SHA (nếu user thích cách này) |
 | `cancel` / `huỷ` | Abort, không cherry-pick |
 
@@ -358,7 +373,7 @@ Flag `-x`: thêm dòng `(cherry picked from commit <SHA>)` vào body — bắt b
 |---|---|
 | All cherry-pick thành công | Sang Step 7 |
 | `CONFLICT (content): ...` ở commit N | Sang Step 6 (resolve), sau đó `git cherry-pick --continue` |
-| `is a merge but no -m option was given` | User đưa SHA của merge commit. Liệt kê commit con (`git log --no-merges --oneline <SHA>^1..<SHA>`) để user pick lại; không tự thêm `-m 1` |
+| `is a merge but no -m option was given` | User đưa SHA của merge commit. Liệt kê commit con (`git log --no-merges --reverse --oneline <SHA>^1..<SHA>`) để user pick lại; không tự thêm `-m 1`. Lượt pick đang dở ⇒ `git cherry-pick --abort` (gỡ cả commit đã pick trong lượt này), rồi chạy lại **cả** danh sách với SHA merge thay bằng commit con |
 | User muốn skip 1 commit giữa flow | `git cherry-pick --skip` (commit đó bị bỏ, tiếp commit sau) |
 | User muốn abort toàn bộ | `git cherry-pick --abort` → quay về state trước Step 5 |
 
@@ -515,8 +530,9 @@ else echo "CHUA XOA: $b con commit chua nam trong release/<app>/<version>"; fi
 # Remote tự xoá bởi --remove-source-branch
 ```
 
-In `CHUA XOA` ⇒ MR chưa merge, hoặc merge kiểu squash/rebase (SHA đổi). Xem `glab mr view <iid>`: đã
-merged thì báo user rồi mới `git branch -D`; chưa merged thì giữ nhánh.
+In `CHUA XOA` ⇒ MR chưa merge, merge kiểu squash/rebase (SHA đổi), hoặc nhánh local còn commit chưa
+push. Xem `glab mr view <iid> -F json`: chưa merged ⇒ giữ nhánh; đã merged ⇒ so `sha` của MR với
+`git rev-parse "$b"`: trùng thì báo user rồi mới `git branch -D`, khác thì giữ nhánh và báo user.
 
 Báo user: release `<app>/<v>` giờ có thể được Maintainer tag + deploy prod.
 
@@ -549,7 +565,7 @@ git cherry-pick -x <SHA>
 
 → Báo user: "Commit `<SHA>` đã có sẵn trên release. Skip bằng `git cherry-pick --skip` hoặc abort."
 
-Để **phòng** trường hợp này, Step 2 loại commit trùng nội dung và đánh dấu commit có vết `-x`. Còn lọt: backport đã gỡ conflict mà MR squash làm mất dòng `cherry picked from`.
+Để **phòng** trường hợp này, Step 2 loại commit trùng nội dung và đánh dấu commit có vết `-x`. Còn lọt: MR backport bị squash (nhiều commit gộp thành một, mất dòng `cherry picked from`) ⇒ commit đã backport hiện lại mà không có nhãn.
 
 ### Revert commit trên main → có cần cherry-pick revert?
 

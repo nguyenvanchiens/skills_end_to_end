@@ -1,6 +1,6 @@
 # gitlab-flow — `fix all issues`
 
-Đọc trọn file này trước khi sửa issue đầu tiên, kèm [`review.md`](review.md) (bảng severity, Step 3 và các đường đo). User đồng ý commit ⇒ đọc [`commit.md`](commit.md) trước khi commit.
+Đọc trọn file này trước khi sửa issue đầu tiên, kèm [`review.md`](review.md) (bảng severity, Step 3 và các đường đo) và [`review-lenses.md`](review-lenses.md) (flag áp cho chính code sửa). Đọc [`commit.md`](commit.md) trước bước 5 — bước đó đã đề xuất commit message.
 
 ### "fix all issues" / "fix issue #<N>" / "fix issues #1, #2"
 1. Đọc lại các issue đã raise (từ comment trên MR hoặc từ output review trước đó). Fix đề xuất trong issue là giả thuyết: qua tiêu chí "áp dụng được VÀ đúng" ở Step 3 của `review the last change` ([`review.md`](review.md)) trước khi áp

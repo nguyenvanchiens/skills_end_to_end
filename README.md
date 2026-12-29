@@ -14,7 +14,7 @@ Bộ skills GitLab workflow cho Claude Code và các AI coding harness khác. T�
 | [`review-branch`](skills/review-branch/) | ⚠️ **Deprecated** — gộp vào `gitlab-review`. File chỉ còn là con trỏ. | MIT |
 
 > **Recommendation**:
-> - **Thành viên team**: chỉ cài `gitlab-flow` là đủ. Mỗi việc chỉ nạp phần lõi (~4.300 từ) cộng file của đúng việc đó trong `references/`, tổng khoảng 5.800 từ (gỡ conflict) tới 11.000 từ (review change). Không cài `gitlab-review` (~9.000 từ) nghĩa là máy không phải load thêm nội dung vai Reviewer bạn không dùng tới — mỗi trigger chỉ nạp đúng skill nó khớp, không phải cứ cài `gitlab-review` là `gitlab-flow` nặng thêm ở mọi lần gọi.
+> - **Thành viên team**: chỉ cài `gitlab-flow` là đủ. Mỗi việc chỉ nạp phần lõi (~4.300 từ) cộng file của đúng việc đó trong `references/`, tổng khoảng 5.800 từ (gỡ conflict) tới 12.600 từ (fix issue). Không cài `gitlab-review` (~9.000 từ) nghĩa là máy không phải load thêm nội dung vai Reviewer bạn không dùng tới — mỗi trigger chỉ nạp đúng skill nó khớp, không phải cứ cài `gitlab-review` là `gitlab-flow` nặng thêm ở mọi lần gọi.
 > - **Lead/Maintainer**: `gitlab-flow` + `gitlab-review`, thêm `gitlab-sync` / `gitlab-cherrypick` tuỳ nhu cầu.
 > - `commit` và `review-branch` đã deprecated (gộp vào `gitlab-flow` / `gitlab-review`).
 

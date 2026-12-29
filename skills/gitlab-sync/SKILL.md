@@ -353,8 +353,9 @@ else echo "CHUA XOA: $b con commit chua nam trong builds/dev/<app>"; fi
 # Remote tự xoá bởi --remove-source-branch
 ```
 
-In `CHUA XOA` ⇒ MR chưa merge, hoặc merge kiểu squash/rebase (SHA đổi). Xem `glab mr view <iid>`: đã
-merged thì báo user rồi mới `git branch -D`; chưa merged thì giữ nhánh.
+In `CHUA XOA` ⇒ MR chưa merge, merge kiểu squash/rebase (SHA đổi), hoặc nhánh local còn commit chưa
+push. Xem `glab mr view <iid> -F json`: chưa merged ⇒ giữ nhánh; đã merged ⇒ so `sha` của MR với
+`git rev-parse "$b"`: trùng thì báo user rồi mới `git branch -D`, khác thì giữ nhánh và báo user.
 
 Báo user: deploy QA cho app `<app>` giờ có thể trigger (Maintainer push tag / chạy pipeline).
 
